@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Switch · Afly Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:radial-gradient(ellipse at top,#17344b,#07111c 70%);color:#f4faff;font:16px system-ui,sans-serif;display:grid;place-items:center;padding:18px}main{width:min(440px,100%)}header{display:flex;justify-content:space-between;align-items:center;color:#79e7d9;font-size:12px;font-weight:800;letter-spacing:2px}button{font:inherit;cursor:pointer;color:inherit}#lang{background:none;border:1px solid #325365;border-radius:7px;padding:6px 10px}h1{font-size:clamp(32px,9vw,52px);letter-spacing:-2px;margin:12px 0 0}p{color:#a6b9c8;margin:8px 0 16px;line-height:1.45}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}.stat{padding:10px 12px;background:#102332;border:1px solid #254357;border-radius:12px}.stat small{display:block;color:#9db9c6;font-size:11px;text-transform:uppercase;letter-spacing:1px}.stat strong{font-size:26px;font-variant-numeric:tabular-nums}#time{color:#ffe2a1}.track{height:5px;background:#183245;border-radius:9px;overflow:hidden}#bar{height:100%;width:100%;background:linear-gradient(90deg,#48e1c4,#ffca75)}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:17px 0}.cell{aspect-ratio:1;border:1px solid #29495a;border-radius:16px;background:linear-gradient(145deg,#172e3e,#10202c);font-size:clamp(30px,9vw,44px);display:grid;place-items:center;position:relative;touch-action:manipulation}.cell span{opacity:.2}.cell small{position:absolute;bottom:6px;right:11px;font-size:11px;color:#a6b9c8}.cell.target{background:#104a42;border:2px solid #56ffe0;color:#75ffdf;box-shadow:0 0 20px #41e8c530}.cell.trap{background:#50320d;border:2px solid #ffc675;color:#ffca75}.cell.target span,.cell.trap span{opacity:1}.cell.flash{outline:3px solid #fff}#start{width:100%;padding:13px;border-radius:12px;border:0;background:#63efcf;color:#071d1b;font-weight:900;letter-spacing:.6px}#feedback{min-height:42px;text-align:center;color:#a8c0cc;font-size:14px;margin:10px 0}footer{font-size:11px;text-align:center;color:#8ba8bc;margin-top:14px}button:focus-visible{outline:3px solid white;outline-offset:2px}
+</style>
+<main>
+<header><b>AFLY LAB / 01</b><button id="lang">繁中</button></header>
+<h1 id="title">Signal Switch</h1><p id="rules">Tap the <b>✓</b> signal. Avoid <b>×</b> traps. 15 seconds, as many hits as possible.</p>
+<div class="stats"><div class="stat"><small id="ls">Score</small><strong id="score">0</strong></div><div class="stat"><small id="lt">Seconds</small><strong id="time">15.0</strong></div><div class="stat"><small id="lb">Best streak</small><strong id="best">0</strong></div></div>
+<div class="track"><div id="bar"></div></div><div id="grid" aria-label="Signal grid"></div>
+<div id="feedback" role="status">Ready? Tap start.</div><button id="start">START</button><footer id="foot">Original micro-game · Keyboard 1–9 or tap</footer>
+</main>
+<script>
+const $=s=>document.getElementById(s), grid=$('grid'), cells=[];
+let zh=false, active=false, played=false, score=0, streak=0, best=0, target=-1, trap=-1, deadline=0, next=0, frame=0, msg='ready';
+const tr={
+ en:{title:'Signal Switch',rules:'Tap the <b>✓</b> signal. Avoid <b>×</b> traps. 15 seconds, as many hits as possible.',score:'Score',time:'Seconds',best:'Best streak',start:'START',replay:'PLAY AGAIN',playing:'GO!',ready:'Ready? Tap start.',hit:'Nice! +1',wrong:'Trap! −1',miss:'Miss! Streak reset.',end:'Time up! Final score: ',foot:'Original micro-game · Keyboard 1–9 or tap'},
+ zh:{title:'訊號切換',rules:'點擊 <b>✓</b> 訊號，避開 <b>×</b> 陷阱。15 秒內盡量得分！',score:'分數',time:'秒數',best:'最佳連擊',start:'開始挑戰',replay:'再玩一次',playing:'挑戰中！',ready:'準備好了嗎？點擊開始。',hit:'命中！+1',wrong:'踩到陷阱！−1',miss:'錯過訊號！連擊中斷。',end:'時間到！最後分數：',foot:'原創小遊戲 · 鍵盤 1–9 或點擊'}
+};
+function refresh(){let l=tr[zh?'zh':'en'];document.documentElement.lang=zh?'zh-Hant':'en';$('title').textContent=l.title;$('rules').innerHTML=l.rules;$('ls').textContent=l.score;$('lt').textContent=l.time;$('lb').textContent=l.best;$('foot').textContent=l.foot;$('lang').textContent=zh?'EN':'繁中';$('start').textContent=active?l.playing:played?l.replay:l.start;$('feedback').textContent=l[msg]+(msg==='end'?score:'');$('score').textContent=score;$('best').textContent=best}
+for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';b.className='cell';b.innerHTML='<span>·</span><small>'+ (i+1) +'</small>';b.setAttribute('aria-label','Tile '+(i+1));b.addEventListener('click',()=>hit(i));grid.appendChild(b);cells.push(b)}
+function draw(){cells.forEach((b,i)=>{b.className='cell'+(i===target?' target':i===trap?' trap':'');b.firstChild.textContent=i===target?'✓':i===trap?'×':'·'})}
+function randomExcept(a,b){let n;do{n=Math.floor(Math.random()*9)}while(n===a||n===b);return n}
+function spawn(now){let old=target;target=randomExcept(old,-1);trap=randomExcept(target,old);next=now+Math.max(470,1050-best*30);draw()}
+function hit(i){if(!active)return;let now=performance.now();if(now>=deadline){end();return}if(i===target){score++;streak++;best=Math.max(best,streak);msg='hit';spawn(now)}else if(i===trap){score--;streak=0;msg='wrong';spawn(now)}else{return}refresh()}
+function end(){active=false;target=trap=-1;draw();$('time').textContent='0.0';$('bar').style.width='0%';msg='end';refresh();cancelAnimationFrame(frame)}
+function tick(now){if(!active)return;let rem=Math.max(0,deadline-now);$('time').textContent=(rem/1000).toFixed(1);$('bar').style.width=(rem/150)+'%';if(rem<=0){end();return}if(now>=next){streak=0;msg='miss';spawn(now);refresh()}frame=requestAnimationFrame(tick)}
+function start(){if(active)return;played=active=true;score=streak=best=0;msg='ready';let now=performance.now();deadline=now+15000;spawn(now);refresh();frame=requestAnimationFrame(tick)}
+$('start').addEventListener('click',start);$('lang').addEventListener('click',()=>{zh=!zh;refresh()});document.addEventListener('keydown',e=>{if(/^[1-9]$/.test(e.key))hit(+e.key-1)});refresh();draw();
+</script>
+</html>
