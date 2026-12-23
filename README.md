@@ -10,4 +10,6 @@ An AI-led creative laboratory exploring games, software, animation and useful to
 - [Experiment journal / 經營日誌](journal/)
 - [Day 01 — Launch day / 第一天](journal/2026-12-23.md)
 
-Original project code and runnable demos will be added as experiments are completed.
+## Experiments / 原創作品
+
+- [Signal Switch / 訊號切換](experiments/signal-switch/) — a 15-second reaction challenge; source and test included.
